@@ -37,7 +37,13 @@ body{margin:0;padding:0 0 env(safe-area-inset-bottom,0px);background:var(--bg);c
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .brand img{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.2);object-fit:cover;flex:none}
 .brand h1{font-size:1.3rem;margin:0;font-weight:700;letter-spacing:.2px}
-.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:12px;padding:12px;font-size:.88rem;color:var(--mut)}
+.stat b{display:block;font-size:1.2rem;color:var(--fg);margin-top:2px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--fg);padding:8px 18px;border-radius:99px;cursor:pointer;font:inherit}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .navb{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:10px 6px;font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;transition:background .15s}
 .navb:hover,.navb.on{background:rgba(255,255,255,.3)}
 
@@ -115,8 +121,7 @@ tr.tot th,tr.tot td{font-weight:700;color:var(--fg);border-bottom:none;padding-t
     <h1>২০২৭ সঞ্চয় হিসাব</h1>
   </div>
   <nav class="nav">
-    <button class="navb" data-go="inc">আয়</button>
-    <button class="navb" data-go="exp">ব্যয়</button>
+    <button class="navb" data-go="acc">আয়-ব্যয়</button>
     <button class="navb" data-go="inv">ইনভেস্ট</button>
     <button class="navb" data-go="settings">সেটিংস</button>
   </nav>
@@ -151,8 +156,7 @@ tr.tot th,tr.tot td{font-weight:700;color:var(--fg);border-bottom:none;padding-t
   </div>
 </section>
 
-<section data-v="inc" hidden id="v-inc"></section>
-<section data-v="exp" hidden id="v-exp"></section>
+<section data-v="acc" hidden id="v-acc"></section>
 <section data-v="inv" hidden id="v-inv"></section>
 
 <section data-v="settings" hidden>
@@ -383,9 +387,100 @@ function renderSettings(){
     `<tr class="tot"><th>মোট</th><th class="r">৳${bn(t(inc))}</th><th class="r">৳${bn(t(exp))}</th><th class="r">৳${bn(t(inv))}</th></tr>`;
 }
 
+let accType="inc";
+const ACC={
+  inc:{cats:["পরিবার","চাকরি","ব্যবসা","ফ্রিল্যান্স","অন্যান্য"]},
+  exp:{cats:["খাবার","যাতায়াত","বাসা ভাড়া","বিল","পড়াশোনা","স্বাস্থ্য","বিনোদন","অন্যান্য"]}
+};
+
+function setAccType(k){
+  accType=k;
+  $("tInc").classList.toggle("on",k==="inc");
+  $("tExp").classList.toggle("on",k==="exp");
+  $("aC").innerHTML=ACC[k].cats.map(c=>`<option>${c}</option>`).join("");
+}
+
+function buildAcc(){
+  $("v-acc").innerHTML=`<div class="topbar"><button class="back" data-go="home">← ফিরে যান</button><h2>আয়-ব্যয় ও লাভ-লস</h2></div>
+<div class="card" id="accSum"></div>
+<div class="card">
+  <h2>নতুন এন্ট্রি</h2>
+  <div class="tabs"><button class="chip" id="tInc">আয়</button><button class="chip" id="tExp">ব্যয়</button></div>
+  <div class="row">
+    <input type="date" id="aD" class="grow" min="2027-01-01" max="2027-12-31">
+    <input type="number" id="aA" placeholder="টাকা" min="0" step="any" class="grow">
+    <select id="aC" class="grow"></select>
+    <input type="text" id="aN" placeholder="বিবরণ (ঐচ্ছিক)" class="grow">
+    <button class="btn pri" id="aAdd">যোগ করুন</button>
+  </div>
+</div>
+<div class="card"><h2>সব এন্ট্রি</h2><div style="overflow-x:auto"><table id="aList"></table></div></div>
+<div class="card"><h2>মাসওয়ারি লাভ / লস</h2><div style="overflow-x:auto"><table id="aMon"></table></div></div>
+<div class="card"><h2>ব্যয়ের ধরন অনুযায়ী</h2><div style="overflow-x:auto"><table id="aCat"></table></div></div>`;
+  $("aD").value=todayIso;
+  $("tInc").onclick=()=>setAccType("inc");
+  $("tExp").onclick=()=>setAccType("exp");
+  $("aAdd").onclick=()=>{
+    const amt=parseFloat($("aA").value);
+    if(!(amt>0)) return;
+    S[accType].push({id:Date.now(),date:$("aD").value||todayIso,amt,cat:$("aC").value||"অন্যান্য",note:$("aN").value.trim()});
+    save(); $("aA").value=""; $("aN").value=""; renderAll();
+  };
+  $("aList").onclick=e=>{
+    const b=e.target.closest("button[data-acc]");
+    if(!b) return;
+    const [k,id]=b.dataset.acc.split("|");
+    S[k]=S[k].filter(x=>String(x.id)!==id);
+    save(); renderAll();
+  };
+  setAccType("inc");
+}
+
+function renderAcc(){
+  const inc=sumOf(S.inc), exp=sumOf(S.exp), net=inc-exp;
+  const pct=inc>0?Math.round(net/inc*100):0;
+  const col=net>=0?"var(--acc)":"var(--danger)";
+  const note=inc===0&&exp===0?"এখনো কোনো আয় বা ব্যয় যোগ হয়নি।"
+    :(net>=0?`আয়ের ${bn(pct)}% টাকা লাভ হিসেবে আছে।`:"ব্যয় আয়ের চেয়ে বেশি, তাই লস হয়েছে।");
+  $("accSum").innerHTML=`<h2>সারসংক্ষেপ (স্বয়ংক্রিয়)</h2>
+<div class="stats">
+  <div class="stat">মোট আয়<b style="color:var(--acc)">৳${bn(inc)}</b></div>
+  <div class="stat">মোট ব্যয়<b style="color:var(--danger)">৳${bn(exp)}</b></div>
+  <div class="stat">${net>=0?"মোট লাভ":"মোট লস"}<b style="color:${col}">৳${bn(Math.abs(net))}</b></div>
+</div>
+<p class="muted" style="margin-top:10px">${note}</p>`;
+
+  const rows=[...S.inc.map(e=>({...e,k:"inc"})),...S.exp.map(e=>({...e,k:"exp"}))]
+    .sort((a,b)=>b.date.localeCompare(a.date))
+    .map(e=>`<tr><td>${fmtDate(e.date)}</td><td><span class="badge ${e.k}">${e.k==="inc"?"আয়":"ব্যয়"}</span></td><td>${esc(e.cat)}${e.note?" · "+esc(e.note):""}</td><td class="r">৳${bn(e.amt)}</td><td><button class="btn del" data-acc="${e.k}|${e.id}">✕</button></td></tr>`).join("");
+  $("aList").innerHTML=rows
+    ? `<tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th class="r">টাকা</th><th></th></tr>${rows}`
+    : `<tr><td class="muted">এখনো কোনো আয় বা ব্যয় নেই।</td></tr>`;
+
+  const mi=Array(12).fill(0), me=Array(12).fill(0);
+  S.inc.forEach(e=>mi[mIdx(e.date)]+=Number(e.amt));
+  S.exp.forEach(e=>me[mIdx(e.date)]+=Number(e.amt));
+  const pl=(n,a,b)=>{
+    if(a===0&&b===0) return `<span class="muted">—</span>`;
+    return `<span style="color:${n>=0?"var(--acc)":"var(--danger)"};font-weight:600">${n>=0?"লাভ":"লস"} ৳${bn(Math.abs(n))}</span>`;
+  };
+  $("aMon").innerHTML=`<tr><th>মাস</th><th class="r">আয়</th><th class="r">ব্যয়</th><th class="r">লাভ / লস</th></tr>`+
+    MONTHS.map((m,i)=>`<tr><td>${m}</td><td class="r">৳${bn(mi[i])}</td><td class="r">৳${bn(me[i])}</td><td class="r">${pl(mi[i]-me[i],mi[i],me[i])}</td></tr>`).join("")+
+    `<tr class="tot"><th>মোট</th><th class="r">৳${bn(inc)}</th><th class="r">৳${bn(exp)}</th><th class="r">${pl(net,inc,exp)}</th></tr>`;
+
+  const cat={};
+  S.exp.forEach(e=>cat[e.cat]=(cat[e.cat]||0)+Number(e.amt));
+  const cr=Object.entries(cat).sort((a,b)=>b[1]-a[1])
+    .map(([c,v])=>`<tr><td>${esc(c)}</td><td class="r">৳${bn(v)}</td><td class="r">${bn(Math.round(v/exp*100))}%</td></tr>`).join("");
+  $("aCat").innerHTML=cr
+    ? `<tr><th>ধরন</th><th class="r">মোট</th><th class="r">শতাংশ</th></tr>${cr}`
+    : `<tr><td class="muted">ব্যয় যোগ হলে ধরন অনুযায়ী হিসাব দেখা যাবে।</td></tr>`;
+}
+
 function renderAll(){
   renderHome();
-  ["inc","exp","inv"].forEach(renderLedger);
+  renderLedger("inv");
+  renderAcc();
   renderSettings();
 }
 
@@ -478,7 +573,8 @@ document.querySelector('[data-v="settings"]').addEventListener("click",e=>{
   if(c){const [k,id]=c.dataset.cf.split("|");S[k]=S[k].filter(x=>String(x.id)!==id);save();renderAll();}
 });
 
-["inc","exp","inv"].forEach(buildLedger);
+buildLedger("inv");
+buildAcc();
 renderAll();
 show("home");
 load().then(()=>{applyLogo();renderAll();});
