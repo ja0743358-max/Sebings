@@ -1,4 +1,4 @@
-const CACHE = "savings-2027-v4";
+const CACHE = "savings-2027-v5";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {
