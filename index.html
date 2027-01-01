@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>২০২৭ সঞ্চয় হিসাব</title>
+<meta name="description" content="২০২৭ সালের সঞ্চয়, আয়, ব্যয় ও ইনভেস্টের হিসাব। অফলাইনেও চলে।">
+<meta name="theme-color" content="#16a34a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="সঞ্চয় ২০২৭">
+<link rel="manifest" href="manifest.json">
+<link id="favicon" rel="icon" href="icon.svg" type="image/svg+xml">
+<link id="appIcon" rel="apple-touch-icon" href="icon.svg">
+<style>
+/* ===== রং ও থিম: এখানে বদলালে পুরো অ্যাপের রং বদলাবে ===== */
+:root{
+  --acc:#16a34a; --acc2:#0d9488;
+  --bg:#f3f6f4; --card:#ffffff; --fg:#162016; --mut:#6b7a70; --bd:#e2e8e4;
+  --today:#f59e0b; --danger:#dc2626; --radius:16px;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+}
+[data-accent="blue"]{--acc:#2563eb;--acc2:#0ea5e9}
+[data-accent="purple"]{--acc:#7c3aed;--acc2:#db2777}
+[data-accent="orange"]{--acc:#ea580c;--acc2:#f59e0b}
+[data-accent="teal"]{--acc:#0d9488;--acc2:#22c55e}
+@media (prefers-color-scheme: dark){
+  :root:not([data-mode="light"]){--bg:#0d1210;--card:#161d19;--fg:#e6efe9;--mut:#93a39a;--bd:#25302a;--shadow:0 8px 24px rgba(0,0,0,.35)}
+}
+:root[data-mode="dark"]{--bg:#0d1210;--card:#161d19;--fg:#e6efe9;--mut:#93a39a;--bd:#25302a;--shadow:0 8px 24px rgba(0,0,0,.35)}
+
+*{box-sizing:border-box}
+body{margin:0;padding:0 0 env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--fg);font-family:"Noto Sans Bengali",system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:0 14px 32px}
+
+.head{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;margin:0 -14px;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px 18px;border-radius:0 0 24px 24px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.brand img{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.2);object-fit:cover;flex:none}
+.brand h1{font-size:1.3rem;margin:0;font-weight:700;letter-spacing:.2px}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.navb{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:10px 6px;font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;transition:background .15s}
+.navb:hover,.navb.on{background:rgba(255,255,255,.3)}
+
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.muted{color:var(--mut);font-size:.88rem}
+
+.hero{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:none}
+.hero .hl{font-size:.9rem;opacity:.9}
+.hero .big{font-size:2.3rem;font-weight:800;line-height:1.2;margin:4px 0 10px}
+.hero .bar{height:10px;background:rgba(255,255,255,.3);border-radius:8px;overflow:hidden}
+.hero .bar i{display:block;height:100%;background:#fff;width:0;border-radius:8px;transition:width .4s}
+.hero .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;font-size:.85rem;opacity:.95}
+.hero .hs b{display:block;font-size:1.02rem}
+
+.deposit{display:flex;gap:8px;margin-top:4px}
+.deposit input{flex:1;font-size:1.05rem}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px;margin-top:12px}
+.tile{aspect-ratio:1;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit;transition:transform .12s,border-color .12s}
+.tile:hover{transform:translateY(-1px);border-color:var(--acc)}
+.tile b{font-size:.92rem;font-weight:600}
+.tile.done{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tile.done b{text-decoration:line-through;opacity:.9}
+.tile.today{box-shadow:0 0 0 2px var(--today)}
+
+input,select,.btn{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);outline:none}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.grow{flex:1;min-width:120px}
+.btn{cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.ghost{background:none}
+.btn.warn{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.btn.del{color:var(--danger);background:none;border:none;cursor:pointer;font-size:.95rem;padding:4px 8px;border-radius:8px}
+.btn.del:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.4em;font-weight:500}
+
+.badge{display:inline-block;font-size:.75rem;padding:2px 9px;border-radius:99px;color:#fff;background:var(--acc)}
+.badge.exp{background:#e11d48}
+.badge.inv{background:#7c3aed}
+.badge.inc{background:#16a34a}
+
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:12px;border:2px solid transparent;cursor:pointer;color:#fff;font-weight:700}
+.sw.on{border-color:var(--fg)}
+.sw.g{background:linear-gradient(135deg,#16a34a,#0d9488)}
+.sw.b{background:linear-gradient(135deg,#2563eb,#0ea5e9)}
+.sw.p{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.sw.o{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+
+.logoPrev{width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid var(--bd);background:var(--bg)}
+
+.topbar{display:flex;align-items:center;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.topbar h2{margin:0;font-size:1.2rem}
+.back{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--fg)}
+
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+td,th{padding:10px 6px;border-bottom:1px solid var(--bd);text-align:left}
+th{font-size:.82rem;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot th,tr.tot td{font-weight:700;color:var(--fg);border-bottom:none;padding-top:12px}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border-radius:var(--radius);padding:20px;max-width:360px;width:100%;box-shadow:var(--shadow)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="head">
+  <div class="brand">
+    <img id="logo" src="icon.svg" alt="লোগো">
+    <h1>২০২৭ সঞ্চয় হিসাব</h1>
+  </div>
+  <nav class="nav">
+    <button class="navb" data-go="inc">আয়</button>
+    <button class="navb" data-go="exp">ব্যয়</button>
+    <button class="navb" data-go="inv">ইনভেস্ট</button>
+    <button class="navb" data-go="settings">সেটিংস</button>
+  </nav>
+</header>
+
+<section data-v="home">
+  <div class="card hero">
+    <div class="hl">সঞ্চয় অ্যাকাউন্ট</div>
+    <div class="big" id="sTot">৳০</div>
+    <div class="bar"><i id="sBar"></i></div>
+    <div class="hs">
+      <div>লক্ষ্য<b id="sTgt">৳০</b></div>
+      <div>বাকি<b id="sRem">৳০</b></div>
+      <div>জমা সিরিয়াল<b id="sCnt">০</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>আজ কত টাকা জমালেন?</h2>
+    <div class="deposit">
+      <input type="number" id="dAmt" placeholder="যেমন ২৫০" min="1" max="365" step="1">
+      <button class="btn pri" id="dBtn">জমা দিন</button>
+    </div>
+    <p class="msg" id="dMsg"></p>
+    <p class="muted" id="dToday"></p>
+  </div>
+
+  <div class="card">
+    <h2>সিরিয়াল ১ থেকে ৩৬৫</h2>
+    <p class="muted">যে সিরিয়ালে ট্যাপ করবেন, সেই টাকার অঙ্ক বসবে। কাটা ঘর মানে জমা হয়ে গেছে।</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section data-v="inc" hidden id="v-inc"></section>
+<section data-v="exp" hidden id="v-exp"></section>
+<section data-v="inv" hidden id="v-inv"></section>
+
+<section data-v="settings" hidden>
+  <div class="topbar"><button class="back" data-go="home">← ফিরে যান</button><h2>সেটিংস</h2></div>
+
+  <div class="card">
+    <h2>রং ও থিম</h2>
+    <p class="muted">একটি রং বেছে নিন। পছন্দটি সংরক্ষিত থাকবে।</p>
+    <div class="swatches">
+      <button class="sw g" data-accent-btn="green" title="সবুজ"></button>
+      <button class="sw b" data-accent-btn="blue" title="নীল"></button>
+      <button class="sw p" data-accent-btn="purple" title="বেগুনি"></button>
+      <button class="sw o" data-accent-btn="orange" title="কমলা"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>লোগো</h2>
+    <p class="muted">আপনার ছবি আপলোড করুন। অ্যাপের উপরে এটি দেখাবে। ইনস্টলের সময় এটি হোম স্ক্রিনের আইকন হিসেবেও যাবে।</p>
+    <div class="row" style="align-items:center">
+      <img id="logoPrev" class="logoPrev" alt="">
+      <input type="file" id="logoIn" accept="image/*">
+      <button class="btn ghost" id="logoRm">ডিফল্ট লোগো</button>
+    </div>
+    <p class="msg" id="lMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>অ্যাপ হিসেবে ইনস্টল</h2>
+    <p class="muted">ইনস্টল করলে হোম স্ক্রিন থেকে খোলা যাবে, এবং ইন্টারনেট ছাড়াও চলবে।</p>
+    <button class="btn pri" id="instBtn" hidden>হোম স্ক্রিনে যোগ করুন</button>
+    <p class="muted" id="instTip">Android/Chrome-এ মেনু (⋮) থেকে "Install app" চাপুন। iPhone-এ Safari-র Share বাটন থেকে "Add to Home Screen" চাপুন।</p>
+  </div>
+
+  <div class="card">
+    <h2>সঞ্চয় অ্যাকাউন্ট: জমার ইতিহাস</h2>
+    <p class="muted">কোন তারিখে কত টাকা জমিয়েছেন।</p>
+    <div style="overflow-x:auto"><table id="hist"></table></div>
+    <h2 style="margin-top:18px">সঞ্চয়ের মাসওয়ারি হিসাব</h2>
+    <div style="overflow-x:auto"><table id="sTbl"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>আয়-ব্যয়-ইনভেস্ট হিসাব: ইতিহাস</h2>
+    <p class="muted">এই হিসাব সঞ্চয় থেকে আলাদা। এখানে যোগ করা সবকিছু এখানেই থাকে।</p>
+    <div style="overflow-x:auto"><table id="cfHist"></table></div>
+    <h2 style="margin-top:18px">মাসওয়ারি আয়-ব্যয়-ইনভেস্ট</h2>
+    <div style="overflow-x:auto"><table id="cfTbl"></table></div>
+  </div>
+
+  <div class="card" style="border-color:var(--danger)">
+    <h2>সব ডেটা রিসেট</h2>
+    <p class="muted">সঞ্চয়, আয়, ব্যয়, ইনভেস্ট, লোগো ও থিম সব মুছে যাবে। এটি ফেরত আনা যাবে না।</p>
+    <button class="btn warn" id="rOpen">সব ডেটা রিসেট করুন</button>
+  </div>
+</section>
+</div>
+
+<div class="modal" id="rModal">
+  <div class="box">
+    <h2>সত্যিই সব ডেটা মুছবেন?</h2>
+    <p class="muted">সব সঞ্চয়, আয়, ব্যয়, ইনভেস্ট ও সেটিংস মুছে যাবে। এটি আর ফেরত আনা যাবে না।</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" id="rNo">বাতিল</button>
+      <button class="btn warn" id="rYes">হ্যাঁ, সব মুছুন</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const YEAR=2027, TOTAL=365, DB="savings2027", OLD="savings-2027-v1";
+const MONTHS=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+const $=id=>document.getElementById(id);
+const bn=n=>Number(n).toLocaleString("bn-BD");
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const isoOf=n=>{const d=new Date(YEAR,0,n);return `${YEAR}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const now=new Date();
+const todayN=now.getFullYear()===YEAR?Math.floor((new Date(YEAR,now.getMonth(),now.getDate())-new Date(YEAR,0,1))/86400000)+1:0;
+const todayIso=todayN?isoOf(todayN):`${YEAR}-01-01`;
+const mIdx=d=>+d.slice(5,7)-1;
+const fmtDate=d=>bn(+d.slice(8))+" "+MONTHS[mIdx(d)];
+const fmtFull=d=>fmtDate(d)+" "+bn(+d.slice(0,4));
+const sumOf=a=>a.reduce((s,x)=>s+Number(x.amt),0);
+const LED={
+  inc:{t:"আয়",lab:"উৎস",sel:["পরিবার","চাকরি","ব্যবসা","ফ্রিল্যান্স","অন্যান্য"]},
+  exp:{t:"ব্যয়",lab:"ধরন",sel:["খাবার","যাতায়াত","বাসা ভাড়া","বিল","পড়াশোনা","স্বাস্থ্য","বিনোদন","অন্যান্য"]},
+  inv:{t:"ইনভেস্ট",lab:"কোথায়",ph:"কোথায় (যেমন ডিপিএস, শেয়ার, জমি)"}
+};
+const DEFAULTS=()=>({dep:[],inc:[],exp:[],inv:[],theme:"green",mode:"",logo:""});
+
+let S=DEFAULTS(), db=null;
+
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function getState(){return new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+function save(){try{db.transaction("kv","readwrite").objectStore("kv").put(S,"state");}catch(e){}}
+
+async function load(){
+  try{
+    db=await openDB();
+    const v=await getState();
+    if(v){S=Object.assign(DEFAULTS(),v);return;}
+  }catch(e){}
+  try{
+    const o=JSON.parse(localStorage.getItem(OLD)||"null");
+    if(o){
+      S.dep=Object.keys(o.dep||{}).map(n=>({id:-(+n),n:+n,amt:Number(o.dep[n]),date:(o.depDate&&o.depDate[n])||isoOf(+n)}));
+      S.inc=o.inc||[];S.exp=o.exp||[];S.inv=o.inv||[];
+      save();
+    }
+  }catch(e){}
+}
+
+function crossedSet(){return new Set(S.dep.map(d=>d.n));}
+function msg(t,ok){const m=$("dMsg");m.textContent=t;m.style.color=ok?"var(--acc)":"var(--danger)";}
+
+function applyLogo(){
+  const src=S.logo||"icon.svg";
+  $("logo").src=src;
+  $("logoPrev").src=src;
+  $("appIcon").href=src;
+  $("favicon").href=src;
+}
+
+function renderHome(){
+  const tot=sumOf(S.dep), tgt=TOTAL*(TOTAL+1)/2, set=crossedSet();
+  $("sTot").textContent="৳"+bn(tot);
+  $("sTgt").textContent="৳"+bn(tgt);
+  $("sRem").textContent="৳"+bn(Math.max(0,tgt-tot));
+  $("sCnt").textContent=bn(set.size)+"/"+bn(TOTAL);
+  $("sBar").style.width=Math.min(100,tot/tgt*100)+"%";
+  $("dToday").textContent=todayN?"আজ: "+fmtDate(todayIso):"২০২৭ সাল শুরু হলে এখানে আজকের তারিখ দেখাবে।";
+  let h="";
+  for(let n=1;n<=TOTAL;n++) h+=`<button class="tile${set.has(n)?" done":""}${n===todayN?" today":""}" data-n="${n}"><b>${bn(n)}</b></button>`;
+  $("grid").innerHTML=h;
+}
+
+function deposit(){
+  const n=Math.round(parseFloat($("dAmt").value));
+  if(!(n>=1&&n<=TOTAL)){msg("১ থেকে ৩৬৫ এর মধ্যে টাকার অঙ্ক লিখুন।",false);return;}
+  if(S.dep.some(d=>d.n===n)){msg(`সিরিয়াল ${bn(n)} আগেই কাটা হয়েছে। অন্য অঙ্ক লিখুন।`,false);return;}
+  S.dep.push({id:Date.now(),n,amt:n,date:todayIso});
+  save();
+  $("dAmt").value="";
+  msg(`✓ ৳${bn(n)} জমা হয়েছে, সিরিয়াল ${bn(n)} কাটা হলো।`,true);
+  renderAll();
+}
+
+function buildLedger(k){
+  const c=LED[k];
+  const extra=c.sel
+    ? `<select id="${k}C" class="grow">${c.sel.map(o=>`<option>${o}</option>`).join("")}</select>`
+    : `<input type="text" id="${k}C" placeholder="${c.ph}" class="grow">`;
+  $("v-"+k).innerHTML=`<div class="topbar"><button class="back" data-go="home">← ফিরে যান</button><h2>${c.t}</h2></div>
+<div class="card">
+<div class="row">
+<input type="date" id="${k}D" class="grow" min="2027-01-01" max="2027-12-31">
+<input type="number" id="${k}A" placeholder="টাকা" min="0" step="any" class="grow">
+${extra}
+<input type="text" id="${k}N" placeholder="বিবরণ (ঐচ্ছিক)" class="grow">
+<button class="btn pri" id="${k}Add">যোগ করুন</button>
+</div>
+<p class="muted" style="margin-top:12px">মোট ${c.t}: <b id="${k}Tot" style="color:var(--fg)">৳০</b></p>
+<div style="overflow-x:auto"><table id="${k}List"></table></div>
+</div>`;
+  $(k+"D").value=todayIso;
+  $(k+"Add").onclick=()=>{
+    const amt=parseFloat($(k+"A").value);
+    if(!(amt>0)) return;
+    S[k].push({id:Date.now(),date:$(k+"D").value||todayIso,amt,cat:$(k+"C").value.trim()||"অন্যান্য",note:$(k+"N").value.trim()});
+    save(); $(k+"A").value=""; $(k+"N").value=""; renderAll();
+  };
+  $(k+"List").onclick=e=>{
+    const b=e.target.closest("button[data-id]");
+    if(!b) return;
+    S[k]=S[k].filter(x=>String(x.id)!==b.dataset.id);
+    save(); renderAll();
+  };
+}
+
+function renderLedger(k){
+  const c=LED[k];
+  $(k+"Tot").textContent="৳"+bn(sumOf(S[k]));
+  const rows=[...S[k]].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>
+    `<tr><td>${fmtDate(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.note)}</td><td class="r">৳${bn(e.amt)}</td><td><button class="btn del" data-id="${e.id}">✕</button></td></tr>`).join("");
+  $(k+"List").innerHTML=rows
+    ? `<tr><th>তারিখ</th><th>${c.lab}</th><th>বিবরণ</th><th class="r">টাকা</th><th></th></tr>${rows}`
+    : `<tr><td class="muted">এখনো কোনো ${c.t} যোগ করা হয়নি।</td></tr>`;
+}
+
+function renderSettings(){
+  const theme=S.theme||"green";
+  document.documentElement.dataset.accent=theme;
+  document.documentElement.dataset.mode=S.mode||"";
+  document.querySelectorAll("[data-accent-btn]").forEach(b=>{
+    b.classList.toggle("on",b.dataset.accentBtn===theme);
+    b.textContent=b.dataset.accentBtn===theme?"✓":"";
+  });
+
+  const sRows=[...S.dep].sort((a,b)=>b.date.localeCompare(a.date)||b.n-a.n).map(d=>
+    `<tr><td>${fmtFull(d.date)}</td><td class="r">৳${bn(d.amt)}</td><td><button class="btn del" data-sdep="${d.id}">✕</button></td></tr>`).join("");
+  $("hist").innerHTML=sRows
+    ? `<tr><th>তারিখ</th><th class="r">টাকা</th><th></th></tr>${sRows}`
+    : `<tr><td class="muted">এখনো কোনো জমা নেই।</td></tr>`;
+  const sav=Array(12).fill(0);
+  S.dep.forEach(d=>sav[mIdx(d.date)]+=Number(d.amt));
+  const t=a=>a.reduce((s,x)=>s+x,0);
+  $("sTbl").innerHTML=`<tr><th>মাস</th><th class="r">সঞ্চয়</th></tr>`+
+    MONTHS.map((m,i)=>`<tr><td>${m}</td><td class="r">৳${bn(sav[i])}</td></tr>`).join("")+
+    `<tr class="tot"><th>মোট</th><th class="r">৳${bn(t(sav))}</th></tr>`;
+
+  const KIND={inc:["আয়","inc"],exp:["ব্যয়","exp"],inv:["ইনভেস্ট","inv"]};
+  const cf=[];
+  ["inc","exp","inv"].forEach(k=>S[k].forEach(e=>cf.push({...e,k})));
+  cf.sort((a,b)=>b.date.localeCompare(a.date));
+  const cRows=cf.map(e=>
+    `<tr><td>${fmtFull(e.date)}</td><td><span class="badge ${KIND[e.k][1]}">${KIND[e.k][0]}</span></td><td>${esc(e.cat)}${e.note?" · "+esc(e.note):""}</td><td class="r">৳${bn(e.amt)}</td><td><button class="btn del" data-cf="${e.k}|${e.id}">✕</button></td></tr>`).join("");
+  $("cfHist").innerHTML=cRows
+    ? `<tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th class="r">টাকা</th><th></th></tr>${cRows}`
+    : `<tr><td class="muted">এখনো কোনো আয়, ব্যয় বা ইনভেস্ট নেই।</td></tr>`;
+
+  const inc=Array(12).fill(0),exp=Array(12).fill(0),inv=Array(12).fill(0);
+  S.inc.forEach(e=>inc[mIdx(e.date)]+=Number(e.amt));
+  S.exp.forEach(e=>exp[mIdx(e.date)]+=Number(e.amt));
+  S.inv.forEach(e=>inv[mIdx(e.date)]+=Number(e.amt));
+  $("cfTbl").innerHTML=`<tr><th>মাস</th><th class="r">আয়</th><th class="r">ব্যয়</th><th class="r">ইনভেস্ট</th></tr>`+
+    MONTHS.map((m,i)=>`<tr><td>${m}</td><td class="r">৳${bn(inc[i])}</td><td class="r">৳${bn(exp[i])}</td><td class="r">৳${bn(inv[i])}</td></tr>`).join("")+
+    `<tr class="tot"><th>মোট</th><th class="r">৳${bn(t(inc))}</th><th class="r">৳${bn(t(exp))}</th><th class="r">৳${bn(t(inv))}</th></tr>`;
+}
+
+function renderAll(){
+  renderHome();
+  ["inc","exp","inv"].forEach(renderLedger);
+  renderSettings();
+}
+
+function show(v){
+  document.querySelectorAll("section[data-v]").forEach(s=>s.hidden=s.dataset.v!==v);
+  document.querySelectorAll(".navb").forEach(b=>b.classList.toggle("on",b.dataset.go===v));
+  window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");
+  if(g) show(g.dataset.go);
+});
+
+$("grid").addEventListener("click",e=>{
+  const t=e.target.closest(".tile");
+  if(!t) return;
+  const n=+t.dataset.n;
+  if(S.dep.some(d=>d.n===n)){msg(`সিরিয়াল ${bn(n)} ইতিমধ্যে জমা আছে। মুছতে চাইলে সেটিংসে যান।`,false);return;}
+  $("dAmt").value=n;
+  msg(`সিরিয়াল ${bn(n)} বেছে নেওয়া হয়েছে। "জমা দিন" চাপুন।`,true);
+  $("dAmt").focus();
+});
+$("dBtn").addEventListener("click",deposit);
+$("dAmt").addEventListener("keydown",e=>{if(e.key==="Enter") deposit();});
+
+/* ---------- লোগো ---------- */
+function resizeImage(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const max=256, s=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement("canvas");
+        c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        res(c.toDataURL("image/png"));
+      };
+      img.onerror=rej; img.src=r.result;
+    };
+    r.onerror=rej; r.readAsDataURL(file);
+  });
+}
+function lMsg(t,ok){const m=$("lMsg");m.textContent=t;m.style.color=ok?"var(--acc)":"var(--danger)";}
+$("logoIn").addEventListener("change",async e=>{
+  const f=e.target.files[0];
+  if(!f) return;
+  if(!f.type.startsWith("image/")){lMsg("শুধু ছবির ফাইল দিন।",false);return;}
+  try{
+    S.logo=await resizeImage(f); save(); applyLogo();
+    lMsg("লোগো সেভ হয়েছে।",true);
+  }catch(err){lMsg("ছবিটি পড়া যায়নি, অন্য ছবি দিন।",false);}
+  e.target.value="";
+});
+$("logoRm").addEventListener("click",()=>{S.logo=""; save(); applyLogo(); lMsg("ডিফল্ট লোগো ফিরিয়ে আনা হয়েছে।",true);});
+
+/* ---------- PWA ইনস্টল ---------- */
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;$("instBtn").hidden=false;});
+$("instBtn").addEventListener("click",async()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null; $("instBtn").hidden=true;
+});
+window.addEventListener("appinstalled",()=>{$("instBtn").hidden=true;$("instTip").textContent="অ্যাপটি ইনস্টল হয়ে গেছে।";});
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+/* ---------- রিসেট (কনফার্মেশনসহ) ---------- */
+$("rOpen").addEventListener("click",()=>$("rModal").classList.add("show"));
+$("rNo").addEventListener("click",()=>$("rModal").classList.remove("show"));
+$("rModal").addEventListener("click",e=>{if(e.target.id==="rModal") $("rModal").classList.remove("show");});
+$("rYes").addEventListener("click",()=>{
+  S=DEFAULTS(); save();
+  try{localStorage.removeItem(OLD);}catch(e){}
+  $("rModal").classList.remove("show");
+  applyLogo(); renderAll(); show("home");
+  msg("সব ডেটা মুছে ফেলা হয়েছে।",true);
+});
+
+/* ---------- সেটিংস ক্লিক ---------- */
+document.querySelector('[data-v="settings"]').addEventListener("click",e=>{
+  const a=e.target.closest("[data-accent-btn]");
+  if(a){S.theme=a.dataset.accentBtn;save();renderSettings();return;}
+  const s=e.target.closest("button[data-sdep]");
+  if(s){S.dep=S.dep.filter(x=>String(x.id)!==s.dataset.sdep);save();renderAll();return;}
+  const c=e.target.closest("button[data-cf]");
+  if(c){const [k,id]=c.dataset.cf.split("|");S[k]=S[k].filter(x=>String(x.id)!==id);save();renderAll();}
+});
+
+["inc","exp","inv"].forEach(buildLedger);
+renderAll();
+show("home");
+load().then(()=>{applyLogo();renderAll();});
+</script>
+</body>
+</html>
